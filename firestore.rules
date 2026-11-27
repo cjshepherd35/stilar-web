@@ -1,0 +1,99 @@
+// Firestore security rules for stilAR.
+//
+// This file is the deploy source for BOTH the Quest app and the stilar-web site. A copy lives in
+// the Unity repo (StyleARDemo/firestore.rules); deploying either one replaces the whole rule set,
+// so keep the two identical.
+//
+// Deploy either by pasting into Firebase console > Firestore Database > Rules > Publish,
+// or with the Firebase CLI: firebase deploy --only firestore:rules
+//
+// Reads are open on purpose. Live view shows what other people placed, and a viewer is not
+// asked to sign in, so it must be able to read claims and placements anonymously. Nothing
+// sensitive lives in these documents - only image ids, display names and object poses.
+//
+// Writes require a signed-in caller who owns the document. Ownership is checked against
+// request.auth.uid rather than the username in the payload, because a client can put any
+// username it likes in a request but cannot forge the uid on its auth token.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Image ownership: one document per image, keyed by image id.
+    match /images/{imageId} {
+      allow read: if true;
+
+      // Claiming: the incoming document must be stamped with the caller's own uid, and if a
+      // claim already exists it must be theirs. That is what stops one account taking an
+      // image another account holds.
+      allow create, update: if request.auth != null
+                            && request.resource.data.ownerUid == request.auth.uid
+                            && (resource == null || resource.data.ownerUid == request.auth.uid);
+
+      // Releasing happens when a user claims a different image; only the holder may do it.
+      allow delete: if request.auth != null
+                    && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Placements: one document per person, keyed by username.
+    match /placements/{username} {
+      allow read: if true;
+
+      allow create, update: if request.auth != null
+                            && request.resource.data.ownerUid == request.auth.uid
+                            && (resource == null || resource.data.ownerUid == request.auth.uid);
+
+      allow delete: if request.auth != null
+                    && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // User uploads from the companion website (stilar-web): one document per item.
+    // The file itself lives in R2 at fileKey; the upload Worker only ever writes under the caller's
+    // own uid, and these rules require fileKey to point there, so a document cannot claim someone
+    // else's file. Reads are open for the same reason as placements: Live view shows placed
+    // uploads to viewers who are not signed in. Which items appear in whose palette (own items,
+    // plus anything marked public) is a query filter in the app, not a secret.
+    match /userContent/{itemId} {
+      allow read: if true;
+
+      allow create: if request.auth != null
+                    && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.createdAt == request.time
+                    && validUserContent(request.resource.data, itemId);
+
+      // Owners may rename, rescale or share/unshare. Who owns it, where the file is and when it
+      // was made are fixed at creation.
+      allow update: if request.auth != null
+                    && resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.ownerUid == resource.data.ownerUid
+                    && request.resource.data.fileKey == resource.data.fileKey
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && validUserContent(request.resource.data, itemId);
+
+      allow delete: if request.auth != null
+                    && resource.data.ownerUid == request.auth.uid;
+    }
+
+    function validUserContent(d, itemId) {
+      let prefix = 'user-content/' + d.ownerUid + '/' + itemId + '/';
+      return d.keys().hasOnly(['ownerUid', 'ownerName', 'title', 'kind', 'fileKey', 'thumbKey',
+                               'sizeBytes', 'heightMeters', 'rotX', 'rotY', 'rotZ', 'aspect',
+                               'animations', 'public', 'createdAt'])
+          && d.keys().hasAll(['ownerUid', 'ownerName', 'title', 'kind', 'fileKey', 'sizeBytes',
+                              'heightMeters', 'public', 'createdAt'])
+          // ownerName must be the caller's own username (accounts are <username>@sunar.local).
+          && request.auth.token.email == d.ownerName.lower() + '@sunar.local'
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 60
+          && d.kind in ['model', 'video']
+          && d.fileKey == prefix + (d.kind == 'model' ? 'model.glb' : 'video.mp4')
+          && (!('thumbKey' in d) || d.thumbKey == prefix + 'thumb.png')
+          && d.sizeBytes is int && d.sizeBytes > 0
+          && d.heightMeters is number && d.heightMeters > 0 && d.heightMeters <= 20
+          && (!('animations' in d) || (d.animations is list && d.animations.size() <= 50))
+          && d.public is bool;
+    }
+
+    // Anything not matched above is denied, so a new collection cannot be written by accident.
+  }
+}

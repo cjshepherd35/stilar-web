@@ -1,0 +1,13 @@
+name = "stilar-upload"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+# A bucket of its own, not the Addressables one, so a content publish can never touch user files.
+# Create it once with:  npx wrangler r2 bucket create stilar-user-content
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "stilar-user-content"
+
+[vars]
+FIREBASE_PROJECT_ID = "stylear-c025e"
+ALLOWED_ORIGINS = "http://localhost:5173,https://stylear-c025e.web.app,https://stylear-c025e.firebaseapp.com"

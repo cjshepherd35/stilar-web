@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>stilAR Uploads</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>stilAR Uploads</h1>
+      <div id="who" class="who" hidden>
+        <span id="who-name"></span>
+        <button id="sign-out" class="link">Sign out</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Signed out -->
+      <section id="auth" class="card narrow" hidden>
+        <h2>Sign in</h2>
+        <p class="muted">Use the same username and password as the stilAR app on your headset.</p>
+        <form id="auth-form" autocomplete="on">
+          <label>Username <input id="username" name="username" autocomplete="username" required /></label>
+          <label>Password <input id="password" name="password" type="password" autocomplete="current-password" required minlength="6" /></label>
+          <div class="row">
+            <button type="submit" id="sign-in" class="primary">Sign in</button>
+            <button type="button" id="sign-up">Create account</button>
+          </div>
+          <p id="auth-msg" class="msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- Signed in -->
+      <section id="app" hidden>
+        <div class="card">
+          <h2>Add content</h2>
+          <label id="drop" class="drop">
+            <input id="file" type="file" accept=".glb,model/gltf-binary,.mp4,video/mp4" />
+            <span><strong>Choose a file</strong> or drop it here</span>
+            <span class="muted">3D model: .glb, up to 50 MB (animations are kept). Video: .mp4, up to 100 MB.</span>
+          </label>
+          <p id="status" class="msg" role="status"></p>
+
+          <div id="editor" class="editor" hidden>
+            <div class="preview">
+              <model-viewer id="mv" camera-controls autoplay shadow-intensity="1" exposure="1" hidden></model-viewer>
+              <video id="vid" controls muted loop playsinline hidden></video>
+            </div>
+            <form id="item-form" class="fields">
+              <label>Name <input id="title" maxlength="60" required /></label>
+              <label>Height in the room (metres) <input id="height" type="number" min="0.01" max="20" step="0.01" required /></label>
+              <fieldset id="rot-fields">
+                <legend>Rotation (degrees) <span class="muted">— fix models that load lying down</span></legend>
+                <label>X <input id="rotX" type="number" step="15" value="0" /></label>
+                <label>Y <input id="rotY" type="number" step="15" value="0" /></label>
+                <label>Z <input id="rotZ" type="number" step="15" value="0" /></label>
+              </fieldset>
+              <p id="anims" class="muted"></p>
+              <label class="check"><input id="public" type="checkbox" /> Share with everyone (shows in all users' palettes)</label>
+              <div class="row">
+                <button type="submit" id="save" class="primary">Save to my palette</button>
+                <button type="button" id="cancel">Cancel</button>
+              </div>
+              <progress id="progress" max="1" value="0" hidden></progress>
+              <p id="save-msg" class="msg" role="status"></p>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>My content</h2>
+          <p id="list-msg" class="muted"></p>
+          <ul id="items" class="items"></ul>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

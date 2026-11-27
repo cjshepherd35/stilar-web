@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env.local
+.firebase/
+*.log
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars
