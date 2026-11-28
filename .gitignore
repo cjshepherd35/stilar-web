@@ -6,3 +6,6 @@ dist/
 worker/node_modules/
 worker/.wrangler/
 worker/.dev.vars
+# Firebase service-account keys grant full admin access; never commit one.
+*firebase-adminsdk*.json
+serviceAccount*.json

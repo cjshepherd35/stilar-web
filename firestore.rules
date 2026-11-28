@@ -94,6 +94,14 @@ service cloud.firestore {
           && d.public is bool;
     }
 
+    // App settings the headset reads at start-up, such as config/userContent.filesBaseUrl (where
+    // upload files are served from), so moving the bucket to a new domain needs no app update.
+    // Written only from the Firebase console, which these rules do not govern.
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Anything not matched above is denied, so a new collection cannot be written by accident.
   }
 }
